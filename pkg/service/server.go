@@ -47,6 +47,7 @@ import (
 
 type LivekitServer struct {
 	config       *config.Config
+	roomService  *RoomService
 	ioService    *IOInfoService
 	rtcService   *RTCService
 	whipService  *WHIPService
@@ -93,6 +94,9 @@ func NewLivekitServer(conf *config.Config,
 		turnServer:  turnServer,
 		currentNode: currentNode,
 		closedChan:  make(chan struct{}),
+	}
+	if rs, ok := roomService.(*RoomService); ok {
+		s.roomService = rs
 	}
 
 	middlewares := []negroni.Handler{
@@ -144,6 +148,7 @@ func NewLivekitServer(conf *config.Config,
 	xtwirp.RegisterServer(mux, egressServer)
 	xtwirp.RegisterServer(mux, ingressServer)
 	xtwirp.RegisterServer(mux, sipServer)
+	s.setupConferenceMediaPublishingRoutes(mux)
 	rtcService.SetupRoutes(mux)
 	whipService.SetupRoutes(mux)
 	mux.Handle("/agent", agentService)
